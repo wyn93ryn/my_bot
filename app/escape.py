@@ -1,0 +1,6 @@
+print("hi\n")
+print("hi", end="\b")
+print("**************")
+print("Hallo, \"Lim\" !")
+print("AI", end="\r")
+print("AI", sep="\r")

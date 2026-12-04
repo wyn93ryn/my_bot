@@ -99,7 +99,35 @@ python -m app.tts "안녕하세요, 오늘은 맑아요."   # wav 생성 (+ TTS_
 
 - 첫 실행 때 모델을 내려받고 메모리에 올리느라 1분 이상 걸립니다. 이후에는 봇이 켜져 있는 동안 모델을 재사용합니다.
 - GPU 가 없으면 CPU 로 합성하므로 답장 하나에 수십 초 걸릴 수 있습니다. 글 답장은 먼저 보내고 음성은 뒤이어 첨부됩니다.
-- 슬랙에 `missing_scope (files:write)` 오류가 나면 3단계의 권한을 추가하고 앱을 다시 설치하세요.
+- 슬랙에 `missing_scope (files:write)` 오류가 나면 아래 **files:write 권한 추가** 를 따라 하세요.
+
+### files:write 권한 추가 후 다시 시작하기
+
+글 답장은 오는데 음성 파일이 스레드에 안 붙고, 로그에 아래 오류가 보이면 봇 토큰에 파일 업로드 권한이 없는 것입니다.
+(이때도 `TTS_PLAY_LOCAL=1` 이면 봇 컴퓨터 스피커 재생은 됩니다.)
+
+```
+음성 답장 업로드 실패 ... 'error': 'missing_scope', 'needed': 'files:write'
+```
+
+1. [api.slack.com/apps](https://api.slack.com/apps) → 내 봇 앱 선택
+2. 왼쪽 메뉴 **OAuth & Permissions** → **Scopes → Bot Token Scopes** → **Add an OAuth Scope** → `files:write` 추가
+3. 페이지 위쪽 노란 배너의 **reinstall your app** (또는 **Reinstall to Workspace**) → **허용**
+4. 같은 페이지의 **Bot User OAuth Token** (`xoxb-...`) 을 복사해 `.env` 의 `SLACK_BOT_TOKEN` 과 비교하고, 바뀌었으면 새 값으로 교체
+5. 봇을 다시 시작 (실행 중인 봇은 예전 토큰을 들고 있으므로 꼭 재시작)
+   ```bash
+   # 실행 중인 터미널에서 Ctrl+C 로 끈 뒤
+   source .venv/bin/activate
+   python bot.py
+   ```
+6. 확인: 봇이 있는 채널에서 `@봇이름 오늘 우산 필요해?` → 글 답장 후 약 1분 안에 `🔊 음성 답장` wav 가 같은 스레드에 붙으면 성공
+
+| 증상 | 원인 · 해결 |
+|---|---|
+| 여전히 `missing_scope` | 재설치를 안 했거나 봇을 재시작하지 않음 → 3~5단계 다시 |
+| `not_in_channel` | 봇이 채널에 없음 → 채널에서 `/invite @봇이름` |
+| `invalid_auth` | `.env` 의 토큰이 틀림 → 4단계의 토큰을 다시 복사 |
+| @멘션해도 아무 반응 없음 | 멘션을 자동완성 목록에서 고르지 않았거나, Event Subscriptions 에 `app_mention` 이 없음 |
 
 ## 아침 자동 브리핑 (GitHub Actions)
 

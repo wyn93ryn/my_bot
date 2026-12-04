@@ -2,8 +2,6 @@
 # 1회차 파일에는 .venv/ 만 있었어요 → 우리 가상환경 이름 .py12_venv/ 를 꼭 추가!
 .env
 .venv/
-.claude/
-.cursor/
 __pycache__/
 *.log
 samples/my_forecast_*.json

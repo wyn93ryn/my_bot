@@ -1,4 +1,9 @@
-requests
-python-dotenv
-slack-bolt
-uv
+# Core: Slack bot (bot.py), briefing (send_briefing.py), AI agent (app/agent.py)
+requests>=2.32
+python-dotenv>=1.0
+slack-bolt>=1.30
+slack-sdk>=3.48          # imported directly in bot.py (slack_sdk.errors)
+
+# Optional: voice replies (app/tts.py). The bot still runs without it and just skips voice replies.
+# MeloTTS can't be listed here: its transformers==4.27.4 pin needs a Rust compiler on Python 3.12.
+# Install it separately with the steps in the app/tts.py docstring.

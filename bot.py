@@ -6,14 +6,20 @@
 /briefing              → 4회차 출근길 브리핑 (그대로)
 @봇 오늘 우산 필요해?   → 5회차 AI 답장 (스레드로)
 """
+import logging
+import os
 import re
 import sys
+import threading
 
 from app.agent import ask
 
 from app.briefing import build_briefing
 from app.config import get_env
 from app.stock import format_quote, get_quote
+from app import tts
+
+log = logging.getLogger(__name__)
 
 
 def parse_symbols(text: str | None) -> list[str]:
@@ -46,7 +52,28 @@ def clean_question(text: str | None) -> str:
     return MENTION.sub("", text or "").strip()
 
 
-def mention_event(event, say):
+def send_voice_reply(client, channel: str, thread: str, text: str) -> None:
+    """MeloTTS 로 답장을 읽어 wav 로 만들고 같은 스레드에 첨부합니다. (봇 scope: files:write 필요)"""
+    path = tts.synthesize(text)
+    if not path:
+        return
+    try:
+        # 1. 슬랙 스레드에 먼저 올려서, 재생이 끝날 때까지 첨부가 늦어지지 않게 합니다
+        try:
+            client.files_upload_v2(channel=channel, thread_ts=thread, file=path,
+                                   filename="reply.wav", title="🔊 음성 답장")
+        except Exception:
+            log.exception("음성 답장 업로드 실패")
+        # 2. 만들어지면 바로 봇 컴퓨터 스피커로 재생 (.env 의 TTS_PLAY_LOCAL=1 일 때)
+        try:
+            tts.play_local(path)
+        except Exception:
+            log.exception("로컬 음성 재생 실패")
+    finally:
+        os.remove(path)  # 업로드와 재생이 모두 끝난 뒤 지웁니다
+
+
+def mention_event(event, say, client=None):
     """@봇 으로 부르면 AI 가 답합니다. (이벤트는 Bolt 가 ack 를 대신 해 줍니다)"""
     # TODO(1): clean_question 으로 멘션 표시를 지운 질문을 만드세요.
     # question = event.get("text") or ""
@@ -56,8 +83,12 @@ def mention_event(event, say):
         say(text="무엇이 궁금하세요? 예) @봇 오늘 우산 필요해?", thread_ts=thread)
         return
     # TODO(2): ask(question) 의 답을 say(text=..., thread_ts=thread) 로 한 번 답장하세요.
-    say(text=ask(question), thread_ts=thread)
-    #pass
+    answer = ask(question)
+    say(text=answer, thread_ts=thread)
+    # 글 답장은 바로 보내고, 음성은 백그라운드에서 만들어 이어서 첨부합니다
+    if client is not None:
+        threading.Thread(target=send_voice_reply,
+                         args=(client, event["channel"], thread, answer), daemon=True).start()
 
 
 def main() -> int:

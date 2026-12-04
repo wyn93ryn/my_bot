@@ -1,10 +1,29 @@
 # Git 이 무시할 파일 목록 (GitHub 에 올라가지 않음)
-# 1회차 파일에는 .venv/ 만 있었어요 → 우리 가상환경 이름 .py12_venv/ 를 꼭 추가!
+
+# 비밀 값 (토큰·API 키) — 절대 올리지 않기. 예시 파일(.env.example)만 허용
 .env
+.env.*
+!.env.example
+
+# 가상환경
 .venv/
+.py12_venv/
+venv/
+
+# 파이썬 캐시
 __pycache__/
+*.py[cod]
+
+# 로그 · 실행 중 생기는 파일
 *.log
+*.wav
 samples/my_forecast_*.json
+
+# 에디터 / AI 도구 개인 설정
+.claude/settings.local.json
+.cursor/
+
+# 수업 실습 폴더 (개인 연습용)
 00_BackUps/
 00_Checks/
 01_API/

@@ -1,5 +1,0 @@
-# Git 이 무시할 파일 목록 (GitHub 에 올라가지 않음)
-.env
-.venv/
-__pycache__/
-*.log
